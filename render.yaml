@@ -1,0 +1,50 @@
+# Render Blueprint — AnswerRank KR (Free tier, $0)
+# 1) 이 파일을 GitHub 저장소 루트에 두고 Render > New > Blueprint 로 연결
+# 2) SECRET_KEY / CRON_SECRET 은 자동 생성, LLM 키·Polar 링크는 대시보드에서 입력
+#
+# 무료 플랜 제약:
+#  - Render Free 는 디스크(영구 볼륨)를 지원하지 않습니다 → SQLite 를 /tmp 에 둡니다.
+#    /tmp 는 재배포·재시작 시 초기화되므로 데모/검증용입니다. 데이터를 보존하려면
+#    유료 디스크(/var/data) 또는 Postgres 로 옮기세요 (DEPLOY_ANSWERRANK_KO.md §4-3).
+#  - Cron Job 은 유료 리소스라 Blueprint 에서 제외했습니다. 스케줄러가 필요해지면
+#    유료 Cron Job 을 추가하거나 외부 cron 으로 POST /api/internal/cron/tick 을 호출하세요.
+#  - 무료 웹 서비스는 15분 미사용 시 잠들고, 첫 요청에 30~60초 콜드 스타트가 있습니다.
+services:
+  - type: web
+    name: answerrank-kr
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////tmp/answerrank.db
+      - key: FX_KRW_PER_USD
+        value: "1390"
+      - key: FORCE_MOCK
+        value: "0"
+      - key: FREE_CHECK_LIVE
+        value: "0"          # 무료 진단도 실 API 사용(원가 발생)하려면 1
+      - key: BASE_URL
+        sync: false          # 예: https://answerrank-kr.onrender.com
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: POLAR_CHECKOUT_STARTER
+        sync: false
+      - key: POLAR_CHECKOUT_AGENCY
+        sync: false
+      - key: POLAR_CHECKOUT_PRO
+        sync: false
+      - key: POLAR_WEBHOOK_SECRET
+        sync: false
