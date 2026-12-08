@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('auth.login_title') }} — {{ tr('brand.name') }}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1 style="font-size:24px;margin-bottom:6px">{{ tr('auth.login_title') }}</h1>
+    <p class="muted small">{{ tr('brand.tagline') }}</p>
+    {% if error %}<div class="alert alert-error mt-2">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label>{{ tr('common.email') }}</label>
+        <input type="email" name="email" required value="{{ email or '' }}" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>{{ tr('common.password') }}</label>
+        <input type="password" name="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">{{ tr('auth.login_btn') }}</button>
+    </form>
+    <div class="mt-3 small muted">
+      {{ tr('auth.no_account') }} <a href="/signup" style="color:var(--primary);font-weight:700">{{ tr('nav.signup') }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

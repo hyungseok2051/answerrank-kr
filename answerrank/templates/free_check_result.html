@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% set m = result.metrics or {} %}
+{% block title %}{{ free.brand }} — {{ tr('free.result_title') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="flex between items-center wrap gap-2">
+      <div>
+        <div class="kicker">{{ tr('free.result_title') }}</div>
+        <h1 class="section-title" style="margin-bottom:4px">{{ free.brand }}</h1>
+        <div class="muted">{{ free.category }}{% if free.domain %} · {{ free.domain }}{% endif %}</div>
+      </div>
+      <div class="flex gap-1 wrap">
+        <a class="btn btn-ghost btn-sm" href="/free-check">{{ tr('free.again') }}</a>
+        <a class="btn btn-primary btn-sm" href="/pricing">{{ tr('free.cta_btn') }}</a>
+      </div>
+    </div>
+
+    {% if m.is_demo %}<div class="alert alert-info mt-2">{{ tr('free.mock_notice') }}</div>{% endif %}
+    {% if result.errors %}<div class="alert alert-warn mt-2">{{ result.errors|join(' · ') }}</div>{% endif %}
+
+    <div class="grid-2 mt-2" style="align-items:start">
+      <div class="card card-pad">
+        <div class="flex gap-3 items-center wrap">
+          <div class="score-ring" style="--score: {{ m.score or 0 }}">
+            <span>{{ m.score or 0 }}<small>/ 100</small></span>
+          </div>
+          <div style="flex:1;min-width:180px">
+            <div class="tiny muted">{{ tr('free.score') }}</div>
+            <h3 style="font-size:20px;margin:4px 0 8px">
+              {% if m.mention_rate and m.mention_rate >= 60 %}{{ 'AI 추천에 자주 등장합니다' if lang == 'ko' else 'Frequently recommended by AI' }}
+              {% elif m.mention_rate and m.mention_rate > 0 %}{{ '일부 답변에서만 언급됩니다' if lang == 'ko' else 'Mentioned in some answers' }}
+              {% else %}{{ 'AI 답변에 아직 등장하지 않습니다' if lang == 'ko' else 'Not appearing in AI answers yet' }}{% endif %}
+            </h3>
+            <div class="small muted">{{ tr('report.summary_line', brand=free.brand, mention_count=m.mention_count or 0, answer_count=m.answer_count or 0, engine_count=m.engine_count or 0, rate=(m.mention_rate or 0)) }}</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="mini-metrics" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div><b>{{ (m.mention_rate or 0) }}%</b><small>{{ tr('client.mention_rate') }}</small></div>
+          <div><b>{{ m.avg_rank or '-' }}</b><small>{{ tr('free.rank') }}</small></div>
+          <div><b>{{ (m.sentiment or {}).get('positive', 0) }}</b><small>{{ tr('free.sentiment') }}(+)</small></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h3 class="card-title">{{ tr('free.citations') }}</h3>
+        {% if m.cited_domains %}
+          <div class="cite-list">
+            {% for c in m.cited_domains %}
+              <span class="cite {{ 'owned' if c.kind == 'owned' else '' }}">{{ c.domain }} · {{ c.count }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted mb-0">{{ tr('common.none') }}</p>
+        {% endif %}
+        <div class="divider"></div>
+        <h3 class="card-title">{{ tr('free.competitors') }}</h3>
+        {% if m.competitors %}
+          <div class="bar-chart">
+            {% for c in m.competitors[:6] %}
+              <div class="bar-row">
+                <div class="bar-label">{{ c.name }}</div>
+                <div class="bar-track"><div class="bar-fill" style="width:{{ [c.sov, 100]|min }}%;background:#94a3b8"></div></div>
+                <div class="bar-value">{{ c.sov }}%</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted mb-0">{{ tr('common.none') }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <h2 class="card-title mt-4" style="font-size:19px">{{ tr('free.evidence') }}</h2>
+    {% for r in result.results %}
+      <details class="evidence" {{ 'open' if loop.first else '' }}>
+        <summary>
+          <span style="flex:1">
+            <span class="badge badge-slate">{{ r.engine }}</span>
+            <b style="margin-left:8px">{{ r.prompt }}</b>
+          </span>
+          <span>
+            {% if r.brand_mentioned %}<span class="badge badge-green">{{ tr('free.mentioned') }}{% if r.brand_rank %} · #{{ r.brand_rank }}{% endif %}</span>
+            {% else %}<span class="badge badge-red">{{ tr('free.not_mentioned') }}</span>{% endif %}
+          </span>
+        </summary>
+        <div class="body">
+          <div class="answer">{{ r.answer_text }}</div>
+          <div class="cite-list">
+            {% for c in r.citations %}<a class="cite {{ 'owned' if c.kind == 'owned' else '' }}" href="{{ c.url }}" target="_blank" rel="noopener nofollow">{{ c.domain }}</a>{% endfor %}
+          </div>
+          <div class="hash mt-1">{{ tr('free.hash') }}: {{ r.response_hash }}</div>
+        </div>
+      </details>
+    {% endfor %}
+
+    <div class="card card-pad mt-3">
+      <div class="flex between items-center wrap gap-2">
+        <div>
+          <h3 class="card-title">{{ tr('free.share') }}</h3>
+          <div class="share-box mt-1" style="max-width:560px">
+            <code>{{ public_base }}free-check/r/{{ free.token }}</code>
+          </div>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{{ public_base }}free-check/r/{{ free.token }}">{{ tr('dash.view') }}</a>
+      </div>
+      <div class="divider"></div>
+      <div class="flex between items-center wrap gap-2">
+        <div>
+          <h3 class="card-title">{{ tr('free.cta_title') }}</h3>
+          <p class="small muted mb-0">{{ tr('free.cta_body') }}</p>
+        </div>
+        <a class="btn btn-primary" href="/pricing">{{ tr('free.cta_btn') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

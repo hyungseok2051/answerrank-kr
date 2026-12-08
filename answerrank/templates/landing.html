@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "_plans.html" import plan_card with context %}
+{% block content %}
+
+<section class="hero">
+  <div class="container inner">
+    <div>
+      <span class="eyebrow">{{ tr('land.eyebrow') }}</span>
+      <h1>{{ tr('land.h1') }}</h1>
+      <p class="lead">{{ tr('land.sub') }}</p>
+      <div class="flex gap-2 wrap mt-3">
+        <a class="btn btn-primary btn-lg" href="/free-check">{{ tr('land.cta_primary') }}</a>
+        <a class="btn btn-ghost btn-lg" href="/pricing">{{ tr('land.cta_secondary') }}</a>
+      </div>
+      <div class="trust">
+        <span>{{ tr('land.trust1') }}</span>
+        <span>{{ tr('land.trust2') }}</span>
+        <span>{{ tr('land.trust3') }}</span>
+      </div>
+    </div>
+    <div class="mock-window" aria-label="sample dashboard">
+      <div class="mock-top"><i></i><i></i><i></i></div>
+      <div class="mock-card">
+        <div class="flex between items-center">
+          <div class="mock-metric" style="display:block">
+            <div class="tiny muted">{{ tr('dash.last_7d') }}</div>
+            <b>62.5%</b>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>Share of Voice 41.2%</span>
+        </div>
+        <div class="mock-bars">
+          <div class="mock-bar you"><span>{{ '연세치과' if lang == 'ko' else 'Your brand' }}</span><span class="track"><span class="fill" style="width:78%"></span></span><span>41.2%</span></div>
+          <div class="mock-bar"><span>{{ '경쟁 A' if lang == 'ko' else 'Competitor A' }}</span><span class="track"><span class="fill" style="width:52%;background:#94a3b8"></span></span><span>27.5%</span></div>
+          <div class="mock-bar"><span>{{ '경쟁 B' if lang == 'ko' else 'Competitor B' }}</span><span class="track"><span class="fill" style="width:39%;background:#cbd5e1"></span></span><span>20.1%</span></div>
+          <div class="mock-bar"><span>{{ '경쟁 C' if lang == 'ko' else 'Competitor C' }}</span><span class="track"><span class="fill" style="width:22%;background:#e2e8f0"></span></span><span>11.2%</span></div>
+        </div>
+        <div class="mock-foot">
+          <span>ChatGPT · Gemini</span>
+          <span>{{ '12개 질문 · 24개 답변' if lang == 'ko' else '12 prompts · 24 answers' }}</span>
+          <span>{{ '2026.12.07' }}</span>
+        </div>
+      </div>
+      <div class="tiny" style="color:#94a3b8;margin-top:10px;text-align:right">{{ '예시 화면' if lang == 'ko' else 'Sample view' }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="center mb-3">
+      <div class="kicker">{{ tr('nav.product') }}</div>
+      <h2 class="section-title">{{ tr('land.feature_title') }}</h2>
+      <p class="section-sub" style="margin:0 auto">{{ tr('land.feature_sub') }}</p>
+    </div>
+    <div class="grid-2">
+      <div class="card feature">
+        <div class="num">1</div>
+        <h3>{{ tr('land.f1_title') }}</h3>
+        <p>{{ tr('land.f1_body') }}</p>
+      </div>
+      <div class="card feature">
+        <div class="num">2</div>
+        <h3>{{ tr('land.f2_title') }}</h3>
+        <p>{{ tr('land.f2_body') }}</p>
+      </div>
+      <div class="card feature">
+        <div class="num">3</div>
+        <h3>{{ tr('land.f3_title') }}</h3>
+        <p>{{ tr('land.f3_body') }}</p>
+      </div>
+      <div class="card feature">
+        <div class="num">4</div>
+        <h3>{{ tr('land.f4_title') }}</h3>
+        <p>{{ tr('land.f4_body') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="grid-2" style="align-items:start">
+      <div>
+        <div class="kicker">{{ tr('land.how_title') }}</div>
+        <div class="steps mt-2">
+          <div class="step"><div><b>{{ tr('land.how1') }}</b></div></div>
+          <div class="step"><div><b>{{ tr('land.how2') }}</b></div></div>
+          <div class="step"><div><b>{{ tr('land.how3') }}</b></div></div>
+        </div>
+      </div>
+      <div class="compare" style="grid-template-columns:1fr">
+        <div class="bad">
+          <h3>{{ tr('land.compare_title') }}</h3>
+          <p class="muted small mb-2">{{ tr('land.compare_manual') }}</p>
+          <div class="divider"></div>
+          <p class="small mb-0"><b>{{ tr('land.compare_auto') }}</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="container">
+    <div class="center mb-3">
+      <div class="kicker">{{ tr('nav.pricing') }}</div>
+      <h2 class="section-title">{{ tr('land.pricing_title') }}</h2>
+      <p class="section-sub" style="margin:0 auto">{{ tr('land.pricing_sub') }}</p>
+    </div>
+    <div class="price-grid">
+      {% for p in plans %}{{ plan_card(p) }}{% endfor %}
+    </div>
+    <p class="center small muted mt-2">{{ tr('pricing.krw_note') }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-narrow">
+    <h2 class="section-title center mb-3">{{ tr('land.faq_title') }}</h2>
+    <details class="faq"><summary>{{ tr('land.faq1_q') }}</summary><p>{{ tr('land.faq1_a') }}</p></details>
+    <details class="faq"><summary>{{ tr('land.faq2_q') }}</summary><p>{{ tr('land.faq2_a') }}</p></details>
+    <details class="faq"><summary>{{ tr('land.faq3_q') }}</summary><p>{{ tr('land.faq3_a') }}</p></details>
+    <details class="faq"><summary>{{ tr('land.faq4_q') }}</summary><p>{{ tr('land.faq4_a') }}</p></details>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <h2>{{ tr('free.h1') }}</h2>
+        <p>{{ tr('free.sub') }}</p>
+      </div>
+      <a class="btn btn-ghost btn-lg" href="/free-check">{{ tr('land.cta_primary') }}</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

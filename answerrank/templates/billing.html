@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_plans.html" import plan_card with context %}
+{% block title %}{{ tr('billing.title') }} — {{ agency.name }}{% endblock %}
+{% block content %}
+<section class="section-sm">
+  <div class="container">
+    <div class="flex between items-center wrap gap-2 mb-2">
+      <div>
+        <div class="kicker">{{ tr('billing.title') }}</div>
+        <h1 style="font-size:26px;margin-bottom:2px">{{ plan.name(lang) }} · ${{ plan.price_usd }}{{ tr('common.per_month') }}</h1>
+        <div class="muted small">{{ tr('billing.period') }} {{ period }} · {{ tr('common.krw_ref') }} ₩{{ '{:,}'.format(plan.price_krw) }}</div>
+      </div>
+      <div class="badge badge-primary">{{ tr('common.vat') }}</div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">{{ tr('billing.calls') }}</div><div class="value">{{ total_calls }}<span style="font-size:16px;color:var(--muted)"> / {{ plan.monthly_call_cap }}</span></div><div class="sub">{{ tr('billing.remaining') }} {{ [plan.monthly_call_cap - total_calls, 0]|max }}</div></div>
+      <div class="kpi"><div class="label">{{ tr('billing.cost') }}</div><div class="value">${{ '%.2f'|format(total_cost) }}</div><div class="sub">{{ tr('billing.cap_cost') }} ${{ '%.0f'|format(plan.monthly_cost_cap_usd) }}</div></div>
+      <div class="kpi"><div class="label">{{ tr('billing.margin') }}</div><div class="value">{{ (margin * 100)|round(1) }}%</div><div class="sub">{{ '80% 이상 유지 설계' if lang == 'ko' else 'Designed to stay above 80%' }}</div></div>
+      <div class="kpi accent"><div class="label">{{ tr('billing.plan') }}</div><div class="value">{{ plan.code|upper }}</div><div class="sub">{{ plan.frequency(lang) }} · {{ plan.max_clients }} clients</div></div>
+    </div>
+
+    <div class="grid-2 mt-3" style="grid-template-columns: 1.4fr .6fr;align-items:start">
+      <div class="card card-pad">
+        <h2 class="card-title mb-2">{{ tr('billing.per_client') }}</h2>
+        {% if rows %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>{{ tr('billing.client') }}</th><th class="num">{{ tr('billing.calls') }}</th><th class="num">Skipped</th><th class="num">{{ tr('billing.cost') }}</th><th class="num">%</th></tr></thead>
+            <tbody>
+              {% for row in rows %}
+              <tr>
+                <td><a href="/clients/{{ row.client.id }}"><b>{{ row.client.name }}</b></a></td>
+                <td class="num">{{ row.calls }}</td>
+                <td class="num">{{ row.skipped }}</td>
+                <td class="num">${{ '%.4f'|format(row.cost) }}</td>
+                <td class="num">{{ ((row.cost / plan.monthly_cost_cap_usd * 100) if plan.monthly_cost_cap_usd else 0)|round(1) }}%</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="small muted mb-0">{{ tr('billing.no_usage') }}</p>
+        {% endif %}
+        <div class="divider"></div>
+        <div class="flex between items-center wrap gap-1">
+          <span class="small muted">{{ tr('billing.managed_by_polar') }}</span>
+          <a class="btn btn-ghost btn-sm" href="/pricing">{{ tr('billing.change') }}</a>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <h3 class="card-title">{{ tr('billing.plan') }}</h3>
+        <div class="progress mt-2"><span style="width: {{ (total_cost / plan.monthly_cost_cap_usd * 100 if plan.monthly_cost_cap_usd else 0)|round(1) }}%"></span></div>
+        <div class="tiny muted mt-1">${{ '%.2f'|format(total_cost) }} / ${{ '%.0f'|format(plan.monthly_cost_cap_usd) }}</div>
+        <div class="progress mt-2"><span style="width: {{ (total_calls / plan.monthly_call_cap * 100 if plan.monthly_call_cap else 0)|round(1) }}%"></span></div>
+        <div class="tiny muted mt-1">{{ total_calls }} / {{ plan.monthly_call_cap }} calls</div>
+        <div class="divider"></div>
+        <div class="small">{{ tr('dash.quota_clients') }}: {{ plan.max_clients }}</div>
+        <div class="small">{{ tr('dash.quota_prompts') }}: {{ plan.max_prompts_total }}</div>
+        <div class="small">{{ tr('client.frequency') }}: {{ plan.frequency(lang) }}</div>
+        <div class="small mt-1">API: {{ 'O' if plan.api_access else 'X' }}</div>
+      </div>
+    </div>
+
+    <h2 class="card-title mt-4 mb-2">{{ tr('billing.change') }}</h2>
+    <div class="price-grid">
+      {% for p in plans %}{{ plan_card(p) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

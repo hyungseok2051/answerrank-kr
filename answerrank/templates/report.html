@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ report.title }} — {{ branding.name }}</title>
+<style>
+  :root { --brand: {{ branding.brand_color or '#4F46E5' }}; --ink:#0b1220; --muted:#64748b; --line:#e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#eef1f6; color:var(--ink); font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",-apple-system,"Segoe UI",Arial,sans-serif; line-height:1.62; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { width: min(920px, 100%); margin: 24px auto; background:#fff; box-shadow:0 10px 40px rgba(15,23,42,.12); }
+  .page-inner { padding: 44px 52px 36px; }
+  .topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; border-bottom:2px solid var(--brand); padding-bottom:18px; }
+  .agency { display:flex; gap:12px; align-items:center; }
+  .agency .mark { width:42px; height:42px; border-radius:12px; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:800; overflow:hidden; }
+  .agency .mark img { width:100%; height:100%; object-fit:cover; }
+  .agency b { font-size:17px; letter-spacing:-.02em; display:block; }
+  .agency small { color:var(--muted); font-size:11.5px; }
+  .doc-type { text-align:right; }
+  .doc-type .k { color:var(--brand); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+  .doc-type h1 { font-size:20px; margin:2px 0 2px; letter-spacing:-.03em; }
+  .doc-type small { color:var(--muted); font-size:11px; }
+  .meta { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0 6px; }
+  .meta div { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .meta .lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
+  .meta .val { font-size:13px; font-weight:700; margin-top:2px; }
+  h2 { font-size:15px; letter-spacing:-.01em; margin:30px 0 10px; padding-left:10px; border-left:4px solid var(--brand); }
+  p { margin:0 0 10px; }
+  .summary { font-size:13.5px; color:#334155; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .kpi { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi .lbl { font-size:10.5px; color:var(--muted); font-weight:700; }
+  .kpi .val { font-size:23px; font-weight:800; letter-spacing:-.03em; margin-top:2px; }
+  .kpi .sub { font-size:10.5px; color:var(--muted); }
+  .kpi.accent { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .kpi.accent .lbl, .kpi.accent .sub { color:rgba(255,255,255,.78); }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
+  th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--line); padding:7px 8px; }
+  td { padding:8px; border-bottom:1px solid #f1f5f9; vertical-align:top; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .badge { display:inline-block; border-radius:999px; padding:1px 8px; font-size:10.5px; font-weight:700; background:#f1f5f9; color:#334155; }
+  .ok { background:#ecfdf5; color:#047857; } .no { background:#fef2f2; color:#b91c1c; }
+  .chart { width:100%; height:auto; } .chart .grid { stroke:#eef2f7; } .chart .axis { font-size:9px; fill:#94a3b8; }
+  .chart-empty { padding:22px; text-align:center; color:var(--muted); font-size:12px; background:#fafbfe; border-radius:10px; }
+  .bar-chart { display:grid; gap:7px; margin-top:8px; }
+  .bar-row { display:grid; grid-template-columns:110px 1fr 46px; gap:8px; align-items:center; font-size:11px; }
+  .bar-track { height:9px; background:#eef2f7; border-radius:999px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:999px; }
+  .bar-value { text-align:right; color:var(--muted); }
+  .sentiment-bar { display:flex; height:9px; border-radius:999px; overflow:hidden; background:#eef2f7; }
+  .evidence { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; page-break-inside:avoid; }
+  .evidence .head { display:flex; justify-content:space-between; gap:10px; font-size:11.5px; margin-bottom:6px; }
+  .evidence .head b { font-size:12px; }
+  .answer { white-space:pre-wrap; font-size:11px; line-height:1.65; background:#f8fafc; border-radius:8px; padding:10px; color:#1e293b; }
+  .hash { font-family:ui-monospace,Menlo,monospace; font-size:9px; color:var(--muted); word-break:break-all; margin-top:6px; }
+  .cites { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .cite { font-size:9.5px; background:#f1f5f9; border-radius:5px; padding:1px 6px; color:#334155; }
+  .cite.owned { background:#ecfdf5; color:#047857; }
+  .note { font-size:11px; color:var(--muted); }
+  .footer { margin-top:34px; border-top:1px solid var(--line); padding-top:14px; display:flex; justify-content:space-between; gap:12px; font-size:10.5px; color:var(--muted); }
+  .toolbar { width:min(920px,100%); margin:16px auto 0; display:flex; justify-content:space-between; gap:8px; }
+  .btn { display:inline-block; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 14px; font-size:12.5px; font-weight:700; color:var(--ink); text-decoration:none; cursor:pointer; }
+  .btn-brand { background:var(--brand); color:#fff; border-color:var(--brand); }
+  @media print {
+    body { background:#fff; }
+    .page { margin:0; box-shadow:none; width:100%; }
+    .page-inner { padding: 0; }
+    .no-print { display:none !important; }
+    h2 { page-break-after:avoid; }
+    table { page-break-inside:auto; }
+    tr { page-break-inside:avoid; }
+    @page { size: A4; margin: 14mm 13mm; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar no-print">
+  <a class="btn" href="/dashboard">← {{ t('report.back_console') }}</a>
+  <button class="btn btn-brand" onclick="window.print()">{{ t('report.print') }}</button>
+</div>
+
+<div class="page">
+  <div class="page-inner">
+    <div class="topbar">
+      <div class="agency">
+        <div class="mark">{% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% else %}{{ branding.name|initials }}{% endif %}</div>
+        <div>
+          <b>{{ branding.name }}</b>
+          <small>
+            {% if branding.website %}{{ branding.website }}{% endif %}
+            {% if branding.contact_phone %} · {{ branding.contact_phone }}{% endif %}
+            {% if branding.admin_email %} · {{ branding.admin_email }}{% endif %}
+          </small>
+        </div>
+      </div>
+      <div class="doc-type">
+        <div class="k">{{ t('report.confidential') }}</div>
+        <h1>{{ t('report.title') }}</h1>
+        <small>{{ period_label }}</small>
+      </div>
+    </div>
+
+    <div class="meta">
+      <div><div class="lbl">{{ t('report.prepared_for') }}</div><div class="val">{{ snapshot.client.brand_name }}</div></div>
+      <div><div class="lbl">{{ t('report.period') }}</div><div class="val">{{ period_label }}</div></div>
+      <div><div class="lbl">{{ t('report.generated') }}</div><div class="val">{{ generated_label }}</div></div>
+      <div><div class="lbl">{{ t('report.prepared_by') }}</div><div class="val">{{ branding.name }}</div></div>
+    </div>
+
+    <h2>{{ t('report.summary') }}</h2>
+    <p class="summary">{{ t('report.summary_line', brand=snapshot.client.brand_name, mention_count=metrics.mention_count or 0, answer_count=metrics.answer_count or 0, engine_count=metrics.engine_count or 0, rate=(metrics.mention_rate or 0)) }}</p>
+
+    <div class="kpis">
+      <div class="kpi accent">
+        <div class="lbl">{{ t('client.mention_rate') }}</div>
+        <div class="val">{{ metrics.mention_rate or 0 }}%</div>
+        <div class="sub">{{ metrics.mention_count or 0 }} / {{ metrics.answer_count or 0 }} answers</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">{{ t('report.sov') }}</div>
+        <div class="val">{{ metrics.sov or 0 }}%</div>
+        <div class="sub">{{ t('report.sov_note') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">{{ t('client.avg_rank') }}</div>
+        <div class="val">{{ metrics.avg_rank or '-' }}</div>
+        <div class="sub">{{ t('free.rank') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">{{ t('client.citations') }}</div>
+        <div class="val">{{ metrics.citation_rate or 0 }}%</div>
+        <div class="sub">{{ metrics.cited_domains|length }} {{ t('report.domains') }}</div>
+      </div>
+    </div>
+
+    <h2>{{ t('client.trend') }}</h2>
+    {{ line_chart(trend_points, color=branding.brand_color or '#4F46E5', height=170, empty_label=t('report.empty')) }}
+
+    <h2>{{ t('report.sov_trend') }}</h2>
+    {{ line_chart(sov_points, color='#0EA5E9', height=140, empty_label=t('report.empty')) }}
+
+    <h2>{{ t('report.competitor') }}</h2>
+    {% if competitor_items %}
+      {{ bar_chart(competitor_items, color='#94a3b8') }}
+      <table>
+        <thead><tr><th>{{ t('report.brand') }}</th><th class="num">{{ t('client.sov') }}</th><th class="num">{{ t('report.mentions') }}</th><th class="num">{{ t('report.answers') }}</th></tr></thead>
+        <tbody>
+          <tr><td><b>{{ snapshot.client.brand_name }}</b></td><td class="num"><b>{{ metrics.sov or 0 }}%</b></td><td class="num">{{ metrics.brand_mentions_total or 0 }}</td><td class="num">{{ metrics.mention_count or 0 }}</td></tr>
+          {% for c in metrics.competitors %}
+          <tr><td>{{ c.name }}</td><td class="num">{{ c.sov }}%</td><td class="num">{{ c.mentions }}</td><td class="num">{{ c.answers }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="note">{{ t('report.no_competitors') }}</p>
+    {% endif %}
+
+    <h2>{{ t('client.engine') }}</h2>
+    <table>
+      <thead><tr><th>{{ t('report.engine') }}</th><th class="num">{{ t('client.mention_rate') }}</th><th class="num">{{ t('client.avg_rank') }}</th><th class="num">{{ t('client.sov') }}</th><th class="num">{{ t('report.answers') }}</th></tr></thead>
+      <tbody>
+        {% for e in metrics.engines %}
+        <tr>
+          <td><b>{{ 'ChatGPT' if e.engine == 'openai' else ('Gemini' if e.engine == 'gemini' else e.engine) }}</b></td>
+          <td class="num">{{ e.mention_rate }}%</td>
+          <td class="num">{{ e.avg_rank or '-' }}</td>
+          <td class="num">{{ e.sov }}%</td>
+          <td class="num">{{ e.answers }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>{{ t('report.prompt_table') }}</h2>
+    {% if rows %}
+    <table>
+      <thead><tr><th>{{ t('client.prompt') }}</th><th>{{ t('report.engine') }}</th><th>{{ t('report.mentioned') }}</th><th class="num">{{ t('report.rank') }}</th><th>{{ t('report.sentiment') }}</th><th class="num">{{ t('report.cited') }}</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.prompt }}</td>
+          <td>{{ 'ChatGPT' if r.engine == 'openai' else ('Gemini' if r.engine == 'gemini' else r.engine) }}</td>
+          <td>{% if r.brand_mentioned %}<span class="badge ok">O</span>{% else %}<span class="badge no">X</span>{% endif %}</td>
+          <td class="num">{{ r.brand_rank or '-' }}</td>
+          <td>{{ r.sentiment }}</td>
+          <td class="num">{{ r.citations|length }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="note">{{ t('report.empty') }}</p>
+    {% endif %}
+
+    <h2>{{ t('report.evidence') }}</h2>
+    {% for r in rows %}
+    <div class="evidence">
+      <div class="head">
+        <b>{{ r.prompt }}</b>
+        <span>
+          <span class="badge">{{ 'ChatGPT' if r.engine == 'openai' else ('Gemini' if r.engine == 'gemini' else r.engine) }}</span>
+          {% if r.brand_mentioned %}<span class="badge ok">{{ t('report.mentioned') }}{% if r.brand_rank %} #{{ r.brand_rank }}{% endif %}</span>{% else %}<span class="badge no">{{ t('free.not_mentioned') }}</span>{% endif %}
+          <span class="badge">{{ r.sentiment }}</span>
+        </span>
+      </div>
+      <div class="answer">{{ r.answer_text }}</div>
+      {% if r.citations %}
+      <div class="cites">{% for c in r.citations %}<span class="cite {{ 'owned' if c.kind == 'owned' else '' }}">{{ c.domain }}</span>{% endfor %}</div>
+      {% endif %}
+      <div class="hash">SHA-256 {{ r.response_hash }}</div>
+    </div>
+    {% endfor %}
+
+    <h2>{{ t('report.method') }}</h2>
+    <p class="note">{{ t('report.method_body') }}</p>
+    <p class="note">{{ t('report.disclaimer') }}</p>
+
+    <div class="footer">
+      <div>
+        <b>{{ branding.name }}</b>
+        {% if branding.report_footer %}<div>{{ branding.report_footer }}</div>{% endif %}
+      </div>
+      <div style="text-align:right">
+        {{ period_label }}
+        {% if not branding.hide_powered_by %}<div>{{ t('report.powered') }}</div>{% else %}<div>&nbsp;</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

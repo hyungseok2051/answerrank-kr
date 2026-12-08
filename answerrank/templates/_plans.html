@@ -1,0 +1,22 @@
+{% macro plan_price(plan) -%}
+  <div class="price"><b>${{ plan.price_usd }}</b><span>{{ tr('common.per_month') }}</span></div>
+  <div class="krw">{{ tr('common.krw_ref') }} ₩{{ '{:,}'.format(plan.price_krw) }} / {{ tr('common.month') }}</div>
+{%- endmacro %}
+
+{% macro plan_card(plan, show_button=true) %}
+<div class="price-card {{ 'popular' if plan.popular else '' }}">
+  {% if plan.popular %}<span class="tag">{{ tr('pricing.popular') }}</span>{% endif %}
+  <div>
+    <h3 style="font-size:19px;margin-bottom:2px">{{ plan.name(lang) }}</h3>
+    <div class="muted small">{{ plan.target(lang) }}</div>
+  </div>
+  {{ plan_price(plan) }}
+  <ul>
+    {% for feature in plan.features(lang) %}<li>{{ feature }}</li>{% endfor %}
+  </ul>
+  <div class="target">{{ tr('client.frequency') }}: {{ plan.frequency(lang) }} · {{ tr('pricing.faq_billing') }}</div>
+  {% if show_button %}
+  <a class="btn {{ 'btn-primary' if plan.popular else 'btn-ghost' }} btn-block" href="/checkout/{{ plan.code }}">{{ tr('pricing.choose') }}</a>
+  {% endif %}
+</div>
+{% endmacro %}

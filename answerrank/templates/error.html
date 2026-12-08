@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ tr('brand.name') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-narrow center">
+    <div style="font-size:64px;font-weight:800;letter-spacing:-.05em;color:var(--primary)">{{ code }}</div>
+    <p class="muted">{{ message }}</p>
+    {% if code == 402 %}<p class="small">{{ tr('dash.upgrade') }}</p>{% endif %}
+    <a class="btn btn-primary mt-2" href="/">{{ tr('error.back') }}</a>
+  </div>
+</section>
+{% endblock %}

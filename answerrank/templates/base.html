@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ tr('brand.name') }} — {{ tr('brand.tagline') }}{% endblock %}</title>
+  <meta name="description" content="{{ tr('land.sub') }}">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% set console_nav = current_path is defined and (current_path.startswith('/dashboard') or current_path.startswith('/clients') or current_path.startswith('/billing') or current_path.startswith('/settings')) %}
+<header class="site-header">
+  <div class="container inner">
+    <a class="logo" href="{{ '/dashboard' if is_authed and console_nav else '/' }}">
+      {% if is_authed and console_nav %}
+        <span class="logo-mark">{% if agency and agency.logo_url %}<img src="{{ agency.logo_url }}" alt="">{% else %}{{ (agency.name if agency else 'AR')|initials }}{% endif %}</span>
+        <span>{{ agency.name if agency else tr('brand.name') }}</span>
+      {% else %}
+        <span class="logo-mark">AR</span>
+        <span>{{ tr('brand.name') }}</span>
+      {% endif %}
+    </a>
+
+    <nav class="nav">
+      {% if is_authed and console_nav %}
+        <a href="/dashboard">{{ tr('nav.dashboard') }}</a>
+        <a class="hide-sm" href="/billing">{{ tr('dash.billing') }}</a>
+        <a class="hide-sm" href="/settings">{{ tr('dash.brand_settings') }}</a>
+        {% if plan %}<span class="badge badge-primary hide-sm">{{ plan.name(lang) }}</span>{% endif %}
+        <span class="sep hide-sm"></span>
+        <span class="muted tiny hide-sm">{{ agency.admin_email }}</span>
+        <form class="inline-form" method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ tr('nav.logout') }}</button>
+        </form>
+      {% else %}
+        <a class="hide-sm" href="/#features">{{ tr('nav.product') }}</a>
+        <a class="hide-sm" href="/pricing">{{ tr('nav.pricing') }}</a>
+        <a href="/free-check">{{ tr('nav.free_check') }}</a>
+        {% if is_authed %}
+          <a class="btn btn-primary btn-sm" href="/dashboard">{{ tr('nav.dashboard') }}</a>
+        {% else %}
+          <a class="hide-sm" href="/login">{{ tr('nav.login') }}</a>
+          <a class="btn btn-primary btn-sm" href="/free-check">{{ tr('nav.start') }}</a>
+        {% endif %}
+      {% endif %}
+      <span class="lang-switch" aria-label="{{ tr('lang.switch') }}">
+        <a href="/lang/ko?next={{ current_path|default('/') }}" class="{{ 'active' if lang == 'ko' else '' }}">KO</a>
+        <a href="/lang/en?next={{ current_path|default('/') }}" class="{{ 'active' if lang == 'en' else '' }}">EN</a>
+      </span>
+    </nav>
+  </div>
+</header>
+
+{% if msg %}<div class="container mt-2"><div class="alert alert-success">{{ tr(msg) }}</div></div>{% endif %}
+{% if err %}<div class="container mt-2"><div class="alert alert-error">{{ tr(err) }}</div></div>{% endif %}
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer no-print">
+  <div class="container inner">
+    <div>
+      <div class="logo" style="font-size:15px;margin-bottom:6px"><span class="logo-mark">AR</span><span>{{ tr('brand.name') }}</span></div>
+      <div>{{ tr('footer.note') }}</div>
+    </div>
+    <div class="flex gap-2 wrap">
+      <a href="/pricing">{{ tr('nav.pricing') }}</a>
+      <a href="/free-check">{{ tr('nav.free_check') }}</a>
+      <a href="/login">{{ tr('nav.login') }}</a>
+      <span>{{ tr('footer.rights') }}</span>
+    </div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

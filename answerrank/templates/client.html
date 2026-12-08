@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} — {{ agency.name }}{% endblock %}
+{% block content %}
+<section class="section-sm">
+  <div class="container">
+    <a href="/dashboard" class="small muted">← {{ tr('dash.title') }}</a>
+
+    <div class="flex between items-center wrap gap-2 mt-2 mb-2">
+      <div class="flex gap-2 items-center">
+        <div class="avatar" style="width:52px;height:52px;flex:0 0 52px;font-size:19px">{{ client.name|initials }}</div>
+        <div>
+          <h1 style="font-size:26px;margin-bottom:2px">{{ client.name }}</h1>
+          <div class="muted small">
+            {{ client.brand_name }}
+            {% if client.domain %} · <a href="https://{{ client.domain }}" target="_blank" rel="noopener">{{ client.domain }}</a>{% endif %}
+            {% if client.industry %} · {{ client.industry }}{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-1 wrap">
+        <form method="post" action="/clients/{{ client.id }}/run" class="inline-form flex items-center gap-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="background" value="1">
+          <button class="btn btn-primary btn-sm" type="submit">▶ {{ tr('client.run_now') }}</button>
+          <span class="tiny muted">{{ '백그라운드' if lang == 'ko' else 'Background' }}</span>
+        </form>
+        <form method="post" action="/clients/{{ client.id }}/report" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="period" value="month">
+          <button class="btn btn-dark btn-sm" type="submit">📄 {{ tr('client.report') }}</button>
+        </form>
+        <form method="post" action="/clients/{{ client.id }}/delete" class="inline-form" onsubmit="return confirm('{{ tr('client.confirm_delete') }}')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-danger btn-sm" type="submit">{{ tr('common.delete') }}</button>
+        </form>
+      </div>
+    </div>
+
+    {% if latest_report %}
+      <div class="alert alert-info">
+        {{ tr('dash.report_links') }}: <a href="/r/{{ latest_report.token }}" target="_blank" style="text-decoration:underline">{{ latest_report.title }} ({{ latest_report.created_at|dt('%m.%d %H:%M') }})</a>
+      </div>
+    {% endif %}
+
+    <div class="grid-4" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="kpi accent">
+        <div class="label">{{ tr('client.mention_rate') }}</div>
+        <div class="value">{{ metrics.mention_rate }}%</div>
+        <div class="sub">{{ metrics.mention_count }} / {{ metrics.answer_count }} answers</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('client.sov') }}</div>
+        <div class="value">{{ metrics.sov }}%</div>
+        <div class="sub">Share of Voice</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('client.avg_rank') }}</div>
+        <div class="value">{{ metrics.avg_rank or '-' }}</div>
+        <div class="sub">{{ tr('client.rank') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('client.citations') }}</div>
+        <div class="value">{{ metrics.citation_rate }}%</div>
+        <div class="sub">{{ tr('dash.calls') }} {{ usage.api_calls if usage else 0 }} · ${{ '%.3f'|format(usage.cost_usd if usage else 0) }}</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-3" style="grid-template-columns: 1.5fr .5fr;align-items:start">
+      <div class="card card-pad">
+        <div class="flex between items-center wrap gap-1 mb-2">
+          <h2 class="card-title">{{ tr('client.trend') }}</h2>
+          <div class="flex gap-1">
+            <a class="btn btn-sm {{ 'btn-soft' if period == '30' else 'btn-ghost' }}" href="/clients/{{ client.id }}?period=30&engine={{ engine }}">{{ tr('report.period_30d') }}</a>
+            <a class="btn btn-sm {{ 'btn-soft' if period == 'month' else 'btn-ghost' }}" href="/clients/{{ client.id }}?period=month&engine={{ engine }}">{{ tr('report.period_month') }}</a>
+            <a class="btn btn-sm {{ 'btn-soft' if period == 'all' else 'btn-ghost' }}" href="/clients/{{ client.id }}?period=all&engine={{ engine }}">{{ tr('report.period_all') }}</a>
+          </div>
+        </div>
+        {{ line_chart(trend_points, color=agency.brand_color, empty_label=tr('dash.no_runs')) }}
+        <div class="flex gap-2 wrap mt-2 tiny muted">
+          <span>{{ tr('client.mention_rate') }} · {{ metrics.answer_count }} answers</span>
+        </div>
+        <div class="divider"></div>
+        <div class="grid-2">
+          <div>
+            <h3 class="card-title" style="font-size:14px">{{ tr('client.engine') }}</h3>
+            {{ bar_chart(engine_items, color=agency.brand_color, empty_label=tr('dash.no_runs')) }}
+          </div>
+          <div>
+            <h3 class="card-title" style="font-size:14px">{{ tr('client.sentiment') }}</h3>
+            {{ sentiment_bar(metrics.sentiment) }}
+            <div class="tiny muted mt-1">
+              +{{ metrics.sentiment.positive }} · ~{{ metrics.sentiment.neutral }} · -{{ metrics.sentiment.negative }} · ∅{{ metrics.sentiment.absent }}
+            </div>
+            <div class="divider"></div>
+            <h3 class="card-title" style="font-size:14px">{{ tr('free.citations') }}</h3>
+            <div class="cite-list">
+              {% for c in metrics.cited_domains[:6] %}<span class="cite {{ 'owned' if c.kind == 'owned' else '' }}">{{ c.domain }}</span>{% endfor %}
+              {% if not metrics.cited_domains %}<span class="muted tiny">{{ tr('common.none') }}</span>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card card-pad">
+          <h3 class="card-title mb-2">{{ tr('client.brand_info') }}</h3>
+          <div class="small"><b>{{ tr('client.brand') }}</b> {{ client.brand_name }}</div>
+          {% if client.brand_aliases %}<div class="small mt-1"><b>{{ tr('client.aliases') }}</b> {{ client.brand_aliases|join(', ') }}</div>{% endif %}
+          <div class="small mt-1"><b>{{ tr('client.competitors') }}</b>
+            {% if client.competitors %}{{ client.competitors|map(attribute='name')|join(', ') }}{% else %}<span class="muted">{{ tr('common.none') }}</span>{% endif %}
+          </div>
+          <div class="small mt-1"><b>{{ tr('client.schedule') }}</b> {{ next_run|dt('%Y.%m.%d %H:%M') if next_run else '-' }}</div>
+          <div class="divider"></div>
+          <form method="post" action="/clients/{{ client.id }}/report" class="form-grid" style="gap:10px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+              <label class="tiny">{{ tr('report.period') }}</label>
+              <select name="period">
+                <option value="month">{{ tr('report.period_month') }}</option>
+                <option value="30">{{ tr('report.period_30d') }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="tiny">{{ tr('settings.default_lang') }}</label>
+              <select name="lang">
+                <option value="ko" {{ 'selected' if agency.default_lang == 'ko' else '' }}>한국어</option>
+                <option value="en" {{ 'selected' if agency.default_lang == 'en' else '' }}>English</option>
+              </select>
+            </div>
+            <button class="btn btn-dark btn-sm btn-block" type="submit">{{ tr('client.share') }}</button>
+          </form>
+        </div>
+
+        <div class="card card-pad">
+          <h3 class="card-title mb-2">{{ tr('client.competitor_table') }}</h3>
+          {% if metrics.competitors %}
+            {% for c in metrics.competitors %}
+            <div class="flex between small" style="padding:5px 0;border-bottom:1px solid #f8fafc">
+              <span>{{ c.name }}</span>
+              <span class="muted">{{ c.mentions }} mentions · {{ c.sov }}%</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="small muted mb-0">{{ tr('report.no_competitors') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad mt-3">
+      <div class="flex between items-center wrap gap-1 mb-2">
+        <h2 class="card-title">{{ tr('client.prompt_sets') }}</h2>
+        <div class="flex gap-1">
+          <a class="btn btn-sm {{ 'btn-soft' if not engine else 'btn-ghost' }}" href="/clients/{{ client.id }}?period={{ period }}">{{ tr('client.all_engines') }}</a>
+          <a class="btn btn-sm {{ 'btn-soft' if engine == 'openai' else 'btn-ghost' }}" href="/clients/{{ client.id }}?period={{ period }}&engine=openai">ChatGPT</a>
+          <a class="btn btn-sm {{ 'btn-soft' if engine == 'gemini' else 'btn-ghost' }}" href="/clients/{{ client.id }}?period={{ period }}&engine=gemini">Gemini</a>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>{{ tr('client.prompt_set_name') }}</th><th>{{ tr('client.engines') }}</th><th>{{ tr('client.frequency') }}</th><th>{{ tr('client.schedule') }}</th><th class="num">{{ tr('dash.prompts') }}</th><th></th></tr></thead>
+          <tbody>
+          {% for ps in client.prompt_sets %}
+            <tr>
+              <td><b>{{ ps.name }}</b>
+                <details style="margin-top:4px"><summary class="tiny muted" style="cursor:pointer">{{ tr('dash.view') }}</summary>
+                  <ol class="tiny muted" style="margin:6px 0 0;padding-left:18px">{% for p in ps.prompts %}<li>{{ p }}</li>{% endfor %}</ol>
+                </details>
+              </td>
+              <td class="small">{{ ps.engines|map('capitalize')|join(' · ') }}</td>
+              <td class="small">{{ tr('client.freq_daily') if ps.frequency == 'daily' else tr('client.freq_weekly') }}</td>
+              <td class="small">{{ ps.schedule.next_run_at|dt('%m.%d %H:%M') if ps.schedule and ps.schedule.next_run_at else '-' }}</td>
+              <td class="num">{{ ps.prompts|length }}</td>
+              <td class="num">
+                <form method="post" action="/clients/{{ client.id }}/run" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="prompt_set_id" value="{{ ps.id }}">
+                  <button class="btn btn-ghost btn-sm" type="submit">▶</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <details class="mt-2">
+        <summary class="btn btn-ghost btn-sm" style="cursor:pointer;display:inline-flex">+ {{ tr('client.new_prompt_set') }}</summary>
+        <form method="post" action="/clients/{{ client.id }}/prompt-sets" class="form-grid mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="grid-2">
+            <div class="field"><label>{{ tr('client.prompt_set_name') }}</label><input type="text" name="name" placeholder="{{ '브랜드 질문' if lang == 'ko' else 'Brand questions' }}"></div>
+            <div class="field"><label>{{ tr('client.frequency') }}</label>
+              <select name="frequency"><option value="weekly">{{ tr('client.freq_weekly') }}</option><option value="daily">{{ tr('client.freq_daily') }}</option></select>
+            </div>
+          </div>
+          <div class="field"><label>{{ tr('client.prompts') }}</label><textarea name="prompts" rows="4" placeholder="{{ tr('client.prompts_ph') }}"></textarea></div>
+          <div class="field"><label>{{ tr('client.engines') }}</label>
+            <div class="check-row">
+              <label class="check on"><input type="checkbox" name="engines" value="openai" checked> ChatGPT</label>
+              <label class="check on"><input type="checkbox" name="engines" value="gemini" checked> Gemini</label>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit">{{ tr('common.save') }}</button>
+        </form>
+      </details>
+    </div>
+
+    <div class="card card-pad mt-3">
+      <div class="flex between items-center wrap gap-1">
+        <h2 class="card-title">{{ tr('client.evidence') }}</h2>
+        <span class="tiny muted">{{ measurements_total }} measurements · {{ tr('client.evidence_note') }}</span>
+      </div>
+      <div class="mt-2">
+      {% for m in measurements %}
+        <details class="evidence">
+          <summary>
+            <span style="flex:1;min-width:0">
+              <span class="badge badge-slate">{{ 'ChatGPT' if m.engine == 'openai' else ('Gemini' if m.engine == 'gemini' else m.engine) }}</span>
+              <b style="margin-left:8px">{{ m.prompt }}</b>
+            </span>
+            <span class="flex gap-1 items-center">
+              {% if m.brand_mentioned %}<span class="badge badge-green">{{ tr('client.mentioned') }}{% if m.brand_rank %} #{{ m.brand_rank }}{% endif %}</span>{% else %}<span class="badge badge-red">{{ tr('free.not_mentioned') }}</span>{% endif %}
+              <span class="badge badge-slate">{{ tr('client.sentiment') }}: {{ m.sentiment }}</span>
+              <span class="tiny muted nowrap">{{ m.measured_at|dt('%m.%d %H:%M') }}</span>
+            </span>
+          </summary>
+          <div class="body">
+            <div class="answer">{{ m.answer_text }}</div>
+            {% if m.competitors %}
+              <div class="tiny muted mt-1">{{ tr('free.competitors') }}:
+                {% for c in m.competitors %}{{ c.name }}({{ c.count }}){% if not loop.last %} · {% endif %}{% endfor %}
+              </div>
+            {% endif %}
+            <div class="cite-list">
+              {% for c in m.citations %}<a class="cite {{ 'owned' if c.kind == 'owned' else '' }}" href="{{ c.url }}" target="_blank" rel="noopener nofollow">{{ c.domain }}</a>{% endfor %}
+            </div>
+            <div class="hash mt-1">{{ tr('client.hash') }}: {{ m.response_hash }} · {{ m.model }} · {{ m.tokens_in }}/{{ m.tokens_out }} tokens · ${{ '%.5f'|format(m.cost_usd) }}</div>
+          </div>
+        </details>
+      {% endfor %}
+      {% if not measurements %}
+        <div class="empty"><div class="big">◌</div>{{ tr('client.no_measurements') }}</div>
+      {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('free.title') }} — {{ tr('brand.name') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="grid-2" style="align-items:start;gap:40px">
+      <div class="mt-3">
+        <div class="kicker">{{ tr('free.title') }}</div>
+        <h1 class="section-title">{{ tr('free.h1') }}</h1>
+        <p class="section-sub">{{ tr('free.sub') }}</p>
+        <div class="mt-3 small muted">
+          <div>✓ {{ tr('land.trust1') }}</div>
+          <div>✓ {{ tr('land.trust2') }}</div>
+          <div>✓ {{ tr('land.trust3') }}</div>
+        </div>
+      </div>
+      <div class="card card-pad">
+        {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+        {% if mock_mode %}<div class="alert alert-info">{{ tr('free.mock_notice') }}</div>{% endif %}
+        <form method="post" action="/free-check" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label>{{ tr('free.brand') }} <span class="muted tiny">({{ tr('common.required') }})</span></label>
+            <input type="text" name="brand" required maxlength="120" placeholder="{{ tr('free.brand_ph') }}" value="{{ form.brand or '' }}">
+          </div>
+          <div class="field">
+            <label>{{ tr('free.category') }} <span class="muted tiny">({{ tr('common.required') }})</span></label>
+            <input type="text" name="category" required maxlength="120" placeholder="{{ tr('free.category_ph') }}" value="{{ form.category or '' }}">
+          </div>
+          <div class="field">
+            <label>{{ tr('free.domain') }}</label>
+            <input type="text" name="domain" placeholder="{{ tr('free.domain_ph') }}" value="{{ form.domain or '' }}">
+          </div>
+          <div class="field">
+            <label>{{ tr('free.email') }}</label>
+            <input type="email" name="email" placeholder="you@example.com" value="{{ form.email or '' }}">
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" onclick="this.disabled=true;this.textContent='{{ tr('free.generating') }}';this.form.submit();">{{ tr('free.submit') }}</button>
+          <div class="tiny muted">{{ tr('free.note') }}</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

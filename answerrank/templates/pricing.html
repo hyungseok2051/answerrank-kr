@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_plans.html" import plan_card with context %}
+{% block title %}{{ tr('nav.pricing') }} — {{ tr('brand.name') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="center mb-3">
+      <div class="kicker">{{ tr('nav.pricing') }}</div>
+      <h1 class="section-title">{{ tr('pricing.h1') }}</h1>
+      <p class="section-sub" style="margin:0 auto">{{ tr('pricing.sub') }}</p>
+    </div>
+    <div class="price-grid">
+      {% for p in plans %}{{ plan_card(p) }}{% endfor %}
+    </div>
+    <div class="grid-2 mt-3">
+      <div class="alert alert-info mb-0">{{ tr('pricing.krw_note') }}</div>
+      <div class="alert alert-warn mb-0">{{ tr('pricing.pg_note') }} <a href="/checkout/agency" style="text-decoration:underline">{{ tr('pricing.consult') }}</a></div>
+    </div>
+    <p class="center small muted mt-2">{{ tr('pricing.faq_billing') }}</p>
+  </div>
+</section>
+
+<section class="section-sm" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="container">
+    <div class="grid-3">
+      <div class="card card-fill card-pad">
+        <h3 class="card-title">{{ tr('land.faq1_q') }}</h3>
+        <p class="small muted mb-0">{{ tr('land.faq1_a') }}</p>
+      </div>
+      <div class="card card-pad">
+        <h3 class="card-title">{{ tr('land.faq2_q') }}</h3>
+        <p class="small muted mb-0">{{ tr('land.faq2_a') }}</p>
+      </div>
+      <div class="card card-pad">
+        <h3 class="card-title">{{ tr('land.faq3_q') }}</h3>
+        <p class="small muted mb-0">{{ tr('land.faq3_a') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('dash.title') }} — {{ agency.name }}{% endblock %}
+{% block content %}
+<section class="section-sm">
+  <div class="container">
+    <div class="flex between items-center wrap gap-2 mb-2">
+      <div>
+        <div class="kicker">{{ tr('dash.title') }}</div>
+        <h1 style="font-size:26px;margin-bottom:2px">{{ tr('dash.hello') }}, {{ agency.name }}</h1>
+        <div class="muted small">{{ tr('dash.plan') }}: <b>{{ plan.name(lang) }}</b> · ${{ plan.price_usd }}{{ tr('common.per_month') }} ({{ tr('common.krw_ref') }} ₩{{ '{:,}'.format(plan.price_krw) }})</div>
+      </div>
+      <div class="flex gap-1 wrap">
+        <a class="btn btn-ghost btn-sm" href="/billing">{{ tr('dash.billing') }}</a>
+        <a class="btn btn-ghost btn-sm" href="/settings">{{ tr('dash.brand_settings') }}</a>
+        <a class="btn btn-primary btn-sm" href="/clients/new">+ {{ tr('dash.add_client') }}</a>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi accent">
+        <div class="label">{{ tr('dash.clients') }}</div>
+        <div class="value">{{ clients_used }}<span style="font-size:16px;opacity:.7"> / {{ plan.max_clients }}</span></div>
+        <div class="sub">{{ tr('dash.quota_clients') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('dash.prompts') }}</div>
+        <div class="value">{{ prompts_used }}<span style="font-size:16px;color:var(--muted)"> / {{ plan.max_prompts_total }}</span></div>
+        <div class="sub">{{ tr('dash.quota_prompts') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('dash.calls') }}</div>
+        <div class="value">{{ total_calls }}<span style="font-size:16px;color:var(--muted)"> / {{ plan.monthly_call_cap }}</span></div>
+        <div class="sub">{{ period }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ tr('dash.cost') }}</div>
+        <div class="value">${{ '%.2f'|format(total_cost) }}</div>
+        <div class="sub">{{ tr('billing.margin') }} {{ margin_pct }}%</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-3" style="grid-template-columns: 1.35fr .65fr">
+      <div>
+        <div class="flex between items-center mb-2">
+          <h2 class="card-title" style="font-size:18px">{{ tr('dash.clients') }}</h2>
+          <span class="badge badge-slate">{{ tr('dash.sov') }} {{ avg_sov }}%</span>
+        </div>
+        {% if cards %}
+        <div class="client-grid" style="grid-template-columns: repeat(2, minmax(0,1fr))">
+          {% for c in cards %}
+          <a class="client-card" href="/clients/{{ c.client.id }}">
+            <div class="top">
+              <div class="flex gap-1 items-center">
+                <div class="avatar">{{ c.client.name|initials }}</div>
+                <div>
+                  <h3>{{ c.client.name }}</h3>
+                  <div class="brand">{{ c.client.brand_name }}{% if c.client.industry %} · {{ c.client.industry }}{% endif %}</div>
+                </div>
+              </div>
+              <span class="badge {{ 'badge-green' if c.client.is_active else 'badge-slate' }}">{{ tr('client.active') if c.client.is_active else tr('client.inactive') }}</span>
+            </div>
+            <div class="mini-metrics">
+              <div><b>{{ c.metrics.mention_rate }}%</b><small>{{ tr('client.mention_rate') }}</small></div>
+              <div><b>{{ c.metrics.sov }}%</b><small>SoV</small></div>
+              <div><b>{{ c.metrics.avg_rank or '-' }}</b><small>{{ tr('client.rank') }}</small></div>
+            </div>
+            <div class="flex between tiny muted">
+              <span>{{ tr('client.schedule') }}: {{ c.next_run|dt('%m.%d %H:%M') if c.next_run else '-' }}</span>
+              <span>{{ c.prompt_total }} prompts · {{ c.calls }} calls</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="card empty">
+          <div class="big">◎</div>
+          <p>{{ tr('dash.no_clients') }}</p>
+          <a class="btn btn-primary" href="/clients/new">+ {{ tr('dash.add_client') }}</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="stack">
+        <div class="card card-pad">
+          <h3 class="card-title">{{ tr('dash.usage_title') }}</h3>
+          <div class="mt-2">
+            <div class="flex between small mb-1"><span>{{ tr('dash.cost') }}</span><span><b>${{ '%.2f'|format(total_cost) }}</b> / ${{ '%.0f'|format(cost_cap) }}</span></div>
+            <div class="progress {{ 'warn' if usage_pct >= 80 else '' }}"><span style="width: {{ usage_pct }}%"></span></div>
+          </div>
+          <div class="mt-2">
+            <div class="flex between small mb-1"><span>{{ tr('dash.calls') }}</span><span><b>{{ total_calls }}</b> / {{ calls_cap }}</span></div>
+            <div class="progress {{ 'warn' if call_pct >= 80 else '' }}"><span style="width: {{ call_pct }}%"></span></div>
+          </div>
+          <p class="tiny muted mt-2 mb-0">{{ tr('dash.usage_note') }}</p>
+          {% if plan.code != 'pro' %}
+          <a class="btn btn-soft btn-sm btn-block mt-2" href="/pricing">{{ tr('dash.upgrade') }}</a>
+          {% endif %}
+        </div>
+
+        <div class="card card-pad">
+          <h3 class="card-title mb-2">{{ tr('dash.recent_runs') }}</h3>
+          {% if recent_runs %}
+          <div class="table-wrap">
+            <table class="data">
+              <tbody>
+                {% for client, run in recent_runs %}
+                <tr>
+                  <td><a href="/clients/{{ client.id }}"><b>{{ client.name }}</b></a><div class="tiny muted">{{ run.started_at|dt('%m.%d %H:%M') }}</div></td>
+                  <td class="num">
+                    {% set badge = {'ok':'badge-green','partial':'badge-amber','capped':'badge-amber','error':'badge-red','running':'badge-slate'} %}
+                    <span class="badge {{ badge.get(run.status, 'badge-slate') }}">{{ run.status }}</span>
+                    <div class="tiny muted">{{ run.answer_count }} answers</div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small muted mb-0">{{ tr('dash.no_runs') }}</p>
+          {% endif %}
+        </div>
+
+        <div class="card card-pad">
+          <h3 class="card-title mb-2">{{ tr('dash.report_links') }}</h3>
+          {% if recent_reports %}
+            {% for r in recent_reports %}
+            <div class="flex between items-center" style="padding:6px 0;border-bottom:1px solid #f1f5f9">
+              <a class="small" href="/r/{{ r.token }}"><b>{{ r.client.name }}</b> · {{ r.created_at|dt('%m.%d') }}</a>
+              <span class="badge badge-slate">{{ r.lang|upper }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="small muted mb-0">{{ tr('common.none') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

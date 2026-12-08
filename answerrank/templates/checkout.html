@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('pricing.choose') }} — {{ plan.name(lang) }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-narrow">
+    <a href="/pricing" class="small muted">← {{ tr('nav.pricing') }}</a>
+    <div class="card card-pad mt-2">
+      <div class="flex between items-center wrap gap-2">
+        <div>
+          <div class="kicker" style="margin-bottom:4px">{{ tr('pricing.choose') }}</div>
+          <h1 style="font-size:26px;margin-bottom:4px">{{ plan.name(lang) }} — ${{ plan.price_usd }}{{ tr('common.per_month') }}</h1>
+          <div class="muted small">{{ plan.target(lang) }}</div>
+        </div>
+        <div class="badge badge-primary">{{ plan.frequency(lang) }}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="grid-2">
+        <div>
+          <div class="small muted">{{ tr('common.krw_ref') }}</div>
+          <div style="font-size:22px;font-weight:800">₩{{ '{:,}'.format(plan.price_krw) }}{{ tr('common.per_month') }}</div>
+          <div class="tiny muted mt-1">{{ tr('pricing.krw_note') }}</div>
+        </div>
+        <ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)">
+          {% for f in plan.features(lang) %}<li>{{ f }}</li>{% endfor %}
+        </ul>
+      </div>
+
+      <div class="divider"></div>
+
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      {% if polar_url %}
+        <div class="alert alert-info">{{ tr('checkout.redirecting') }}</div>
+        <form method="post" action="/checkout/{{ plan.code }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label>{{ tr('checkout.email_ph') }}</label>
+            <input type="email" name="email" required placeholder="you@agency.com" value="{{ (form.email if form else '') or '' }}">
+          </div>
+          <div class="field">
+            <label>{{ tr('checkout.agency_ph') }} ({{ tr('common.optional') }})</label>
+            <input type="text" name="agency_name" value="{{ (form.agency_name if form else '') or '' }}">
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">{{ tr('checkout.polar') }} →</button>
+          <div class="tiny muted">{{ tr('common.vat') }}</div>
+          <div class="tiny muted">{{ tr('checkout.after_pay') }}</div>
+        </form>
+      {% else %}
+        <div class="alert alert-warn">{{ tr('checkout.not_configured') }}</div>
+        <form method="post" action="/checkout/{{ plan.code }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label>{{ tr('checkout.email_ph') }}</label>
+            <input type="email" name="email" required placeholder="you@agency.com" value="{{ (form.email if form else '') or '' }}">
+          </div>
+          <div class="field">
+            <label>{{ tr('checkout.agency_ph') }} ({{ tr('common.optional') }})</label>
+            <input type="text" name="agency_name" value="{{ (form.agency_name if form else '') or '' }}">
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">{{ tr('pricing.consult') }}</button>
+          <div class="tiny muted">{{ tr('billing.managed_by_polar') }}</div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

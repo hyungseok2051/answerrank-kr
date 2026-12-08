@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('dash.new_client') }} — {{ agency.name }}{% endblock %}
+{% block content %}
+<section class="section-sm">
+  <div class="container-narrow">
+    <a href="/dashboard" class="small muted">← {{ tr('dash.title') }}</a>
+    <div class="flex between items-center wrap gap-2 mt-2 mb-2">
+      <h1 style="font-size:26px;margin:0">{{ tr('client.new_title') }}</h1>
+      <span class="badge badge-slate">{{ tr('dash.quota_clients') }} {{ clients_used }} / {{ plan.max_clients }}</span>
+    </div>
+    <form method="post" action="/clients/new" class="card card-pad form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="grid-2">
+        <div class="field">
+          <label>{{ tr('client.name') }} <span class="muted tiny">({{ tr('common.required') }})</span></label>
+          <input type="text" name="name" required maxlength="120" placeholder="{{ '강남 연세치과 (내부명)' if lang == 'ko' else 'Northstar Clinic (internal)' }}">
+        </div>
+        <div class="field">
+          <label>{{ tr('client.brand') }} <span class="muted tiny">({{ tr('common.required') }})</span></label>
+          <input type="text" name="brand_name" required maxlength="120" placeholder="{{ '강남 연세치과' if lang == 'ko' else 'Northstar Clinic' }}">
+          <div class="hint">{{ 'AI 답변에 실제로 나오는 이름을 그대로 적습니다.' if lang == 'ko' else 'Use the exact name that appears in AI answers.' }}</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>{{ tr('client.aliases') }}</label>
+          <input type="text" name="brand_aliases" placeholder="{{ '연세치과, Yonsei Dental' if lang == 'ko' else 'Northstar, NS Clinic' }}">
+        </div>
+        <div class="field">
+          <label>{{ tr('client.domain') }}</label>
+          <input type="text" name="domain" placeholder="example.co.kr">
+          <div class="hint">{{ '인용 URL을 자사/경쟁사/제3자로 분류하는 데 씁니다.' if lang == 'ko' else 'Used to classify citations as owned / competitor / earned.' }}</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>{{ tr('client.industry') }}</label>
+          <input type="text" name="industry" placeholder="{{ '임플란트 치과' if lang == 'ko' else 'Dental clinic' }}">
+        </div>
+        <div class="field">
+          <label>{{ tr('client.competitors') }}</label>
+          <input type="text" name="competitors" placeholder="{{ '경쟁치과A, 경쟁치과B' if lang == 'ko' else 'Competitor A, Competitor B' }}">
+        </div>
+      </div>
+      <div class="field">
+        <label>{{ tr('client.prompts') }}</label>
+        <textarea name="prompts" rows="5" placeholder="{{ tr('client.prompts_ph') }}"></textarea>
+        <div class="hint">{{ '구매 의도가 담긴 실제 질문을 넣으세요. 브랜드명은 넣지 않습니다.' if lang == 'ko' else 'Use real buyer-intent questions. Do not include your brand name.' }}</div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>{{ tr('client.engines') }}</label>
+          <div class="check-row">
+            <label class="check on"><input type="checkbox" name="engines" value="openai" checked> ChatGPT</label>
+            <label class="check on"><input type="checkbox" name="engines" value="gemini" checked> Gemini</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>{{ tr('client.frequency') }}</label>
+          <select name="frequency">
+            <option value="weekly">{{ tr('client.freq_weekly') }}</option>
+            <option value="daily">{{ tr('client.freq_daily') }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ tr('dash.add_client') }}</button>
+        <a class="btn btn-ghost" href="/dashboard">{{ tr('common.cancel') }}</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
